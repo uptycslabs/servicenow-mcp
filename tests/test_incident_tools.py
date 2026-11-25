@@ -98,8 +98,8 @@ class TestUpdateIncidentVerification(unittest.TestCase):
     SYS_ID = "ad57a404830b871010bcb9f6feaad371"
 
     def setUp(self):
-        auth_config = AuthConfig(type=AuthType.BASIC, basic=BasicAuthConfig(username='test', password='test'))
-        self.config = ServerConfig(instance_url="https://dev12345.service-now.com", auth=auth_config)
+        self.auth_config = AuthConfig(type=AuthType.BASIC, basic=BasicAuthConfig(username='test', password='test'))
+        self.config = ServerConfig(instance_url="https://dev12345.service-now.com", auth=self.auth_config)
         self.auth_manager = MagicMock(spec=AuthManager)
         self.auth_manager.get_headers.return_value = {"Authorization": "Bearer FAKE_TOKEN"}
 
@@ -156,11 +156,11 @@ class TestUpdateIncidentVerification(unittest.TestCase):
         })
 
         params = UpdateIncidentParams(incident_id=self.SYS_ID, category="Internal")
-        result = update_incident(self.config, self.auth_manager, params)
+        with self.assertRaises(Exception) as ctx:
+            update_incident(self.config, self.auth_manager, params)
 
-        self.assertFalse(result.success)
-        self.assertIn("update failed", result.message)
-        self.assertIn("category", result.message)
+        self.assertIn("update failed", str(ctx.exception))
+        self.assertIn("category", str(ctx.exception))
 
     @patch('requests.put')
     def test_update_journal_fields_not_flagged(self, mock_put):
